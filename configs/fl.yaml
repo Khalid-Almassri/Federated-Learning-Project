@@ -1,0 +1,51 @@
+# Federated runs: network emulation and training defaults.
+# Network settings are fixed here BEFORE any experiment and must not be tuned on results.
+# They are modelling assumptions for low-power farm links and edge gateways, not measurements.
+
+network:
+  # Per-client profile, drawn once per seed (lognormal: median, sigma of log)
+  latency_s: {median: 0.2, sigma: 0.5}          # one-way message latency
+  bandwidth_bps: {median: 10000, sigma: 0.7}    # ~10 kbit/s, LoRaWAN/NB-IoT class uplink
+  compute_s_per_sample_epoch: {median: 0.05, sigma: 0.75}  # Pi-class gateway; sigma gives stragglers
+  # Per-message variation
+  jitter_sigma: 0.2          # multiplicative lognormal noise on each latency / training time
+  dropout: 0.0               # probability an update upload is lost (experiments: 0, 0.1, 0.3)
+
+target:
+  # Time-to-target, fixed 2026-11-12 before any async run.
+  # Measured on training RMSE (clients' own training rows, combined from error sums), not test
+  # RMSE: on 42 test harvests a random model can score near the plateau, making the target degenerate.
+  # Reference: sync FedAvg, dropout 0, same model and seed.
+  # threshold = m_v0 - fraction * (m_v0 - plateau), plateau = mean of the metric over versions [from, to].
+  # Time-to-target = simulated time of the first logged version with metric <= threshold.
+  metric: train_rmse
+  fraction: 0.95
+  plateau_versions: [20, 80]
+
+staleness_stress:
+  # Stress test only (experiment E3): these clients train `factor` times slower so that
+  # staleness reaches ~10. The factor is calibrated on max staleness alone, never on accuracy.
+  clients: [0, 1]
+  # Calibrated 2026-11-12 (proposed, MLP, seeds 0-4): smallest factor with median max staleness >= 10.
+  # factor 6 -> median 9; factor 8 -> median 12 (per seed 7, 9, 14, 18, 12).
+  factor: 8
+
+async:
+  # FedBuff with FedAsync-style staleness weighting (1 + s)^(-alpha), fixed before any async run.
+  buffer_k: 3
+  staleness_alpha: 0.5
+  staleness_weighting: true
+  versions: 160              # 160 x K=3 = 480 applied updates = sync's 80 rounds x 6 clients
+
+training:
+  local_epochs: 5
+  mu: 0.0                    # FedProx strength; 0 = plain FedAvg
+  rounds: 80                 # sync rounds (model versions)
+  bytes_per_value: 4         # float32 on the wire, uncompressed
+  compression:               # client update compression (the global model is sent uncompressed)
+    enabled: false
+    # MLP: 14 of 57 values -> 30 bytes vs 228 dense (7.6x). Chosen 2026-11-12 as the largest
+    # compression within the 2% RMSE limit (sweep: 0.12 -> 10.4x, +6.2% RMSE; 0.25 -> 7.6x, +1.4%).
+    topk_frac: 0.25
+    quantize: true           # 8-bit min-max
+    error_feedback: true

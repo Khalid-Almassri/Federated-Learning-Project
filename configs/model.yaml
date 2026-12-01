@@ -1,0 +1,56 @@
+primary: mlp
+models:
+  mlp:
+    feature_set: core+prev1
+    features:
+    - interval_days
+    - Tair_mean
+    - CO2air
+    - HumDef
+    - PAR_sum
+    - fw_PAR
+    - fw_Tair
+    - WC_slab
+    - EC_slab
+    - Iglob_sum
+    - days_since_start
+    - y_prev1
+    train:
+      hidden: 4
+      layers: 1
+      lr: 0.003
+      weight_decay: 0.01
+      epochs: 100
+      batch_size: 16
+    val_rmse: 0.1977056521556104
+  linear:
+    feature_set: core+prev1
+    features:
+    - interval_days
+    - Tair_mean
+    - CO2air
+    - HumDef
+    - PAR_sum
+    - fw_PAR
+    - fw_Tair
+    - WC_slab
+    - EC_slab
+    - Iglob_sum
+    - days_since_start
+    - y_prev1
+    train:
+      hidden: 0
+      layers: 0
+      lr: 0.003
+      weight_decay: 0.01
+      epochs: 100
+      batch_size: 16
+    val_rmse: 0.1790974517504624
+ensemble_seeds:
+- 0
+- 1
+- 2
+- 3
+- 4
+ridge_alpha: 10.0
+selected_on: 'rolling-origin validation: 2020-04-01..04-14 and 2020-04-15..04-30'

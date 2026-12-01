@@ -1,0 +1,27 @@
+# Dataset (download separately, see README)
+2nd AGC dataset/
+data_processed/
+
+# Generated outputs (logs, tables, figures, model weights)
+results/
+*.pt
+*.pth
+*.ckpt
+*.npz
+
+# Report and notes
+*.docx
+~$*
+REPORT_NOTES.md
+
+# Python / tooling
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ipynb_checkpoints/
+.claude/
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
